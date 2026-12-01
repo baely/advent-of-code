@@ -49,13 +49,16 @@ boolean isZeroed (List<Integer> input) {
     return true;
 }
 
+boolean isValid (List<Integer> input) {
+    for (int light : input) {
+        if (light < 0) return false;
+    }
+    return true;
+}
+
 int findMinPresses (List<Integer> state, List<List<Integer>> availableButtons) {
     // Early return on invalid state
-    for (int light : state) {
-        if (light < 0) {
-            return Integer.MAX_VALUE;
-        }
-    }
+    if (!isValid(state)) return Integer.MAX_VALUE;
 
     // Check if any single button press is good enough
     for (List<Integer> button : availableButtons) {
@@ -63,21 +66,21 @@ int findMinPresses (List<Integer> state, List<List<Integer>> availableButtons) {
         if (isZeroed(newState)) return 1;
     }
 
-    int minPresses = Integer.MAX_VALUE;
+    // Parallelize the recursive calls
+    return java.util.stream.IntStream.range(0, availableButtons.size())
+        .parallel()
+        .map(i -> {
+            List<Integer> button = availableButtons.get(i);
+            List<Integer> newState = pressButton(state, button);
 
-    for (List<Integer> button : availableButtons) {
-        List<Integer> newState = pressButton(state, button);
+            int presses = findMinPresses(newState, availableButtons.subList(i, availableButtons.size()));
 
-        int presses = findMinPresses(newState, availableButtons);
+            if (presses == Integer.MAX_VALUE) return Integer.MAX_VALUE;
 
-        if (presses == Integer.MAX_VALUE) continue;
-
-        presses++;
-
-        if (presses < minPresses) minPresses = presses;
-    }
-
-    return minPresses;
+            return presses + 1;
+        })
+        .min()
+        .orElse(Integer.MAX_VALUE);
 }
 
 void solve(List<String> input) {
@@ -104,7 +107,12 @@ void solve(List<String> input) {
             List<List<Integer>> buttons = parseButtons(lightCount, buttonStrings);
             List<Integer> joltageRequirements = parseJoltageRequirements(jolatageRequirementsString);
 
-            return findMinPresses(joltageRequirements, buttons);
+            int minPress = findMinPresses(joltageRequirements, buttons);
+
+            System.out.println("Found!");
+            System.out.println(joltageRequirements);
+
+            return minPress;
         })
         .sum();
 
