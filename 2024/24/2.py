@@ -44,6 +44,7 @@ target = x + y
 
 
 ops: dict[str, tuple[str, str, str]] = {}
+dewire: dict[tuple[str, str, str], str] = {}
 
 found = False
 for line in lines:
@@ -57,7 +58,11 @@ for line in lines:
     i, o = line.split(" -> ")
     ia, op, ib = i.split(" ")
 
-    ops[o] = (op, ia, ib)
+    ia, ib = min(ia, ib), max(ia, ib)
+
+    k = (op, ia, ib)
+    ops[o] = k
+    dewire[k] = o
 
 
 def run():
@@ -113,66 +118,89 @@ def find_dependents(op: str) -> list[str]:
     else:
         deps += find_dependents(b)
 
-    return deps
+    return list(set(deps))
 
-print(k)
-x = 1
-while x < k:
-    if (x & k) > 0:
-        n = x
-        b = -1
-        while n >= 1:
-            b += 1
-            n >>= 1
-        w = f"z{b:02}"
-        print(w)
-        print(find_dependents(w))
 
-    x <<= 1
+# print(len([c for c in ops.keys() if c.startswith("z")]))
+# print(len([c for c in ops.keys() if not c.startswith("z")]))
 
-#
-# base_k = k
-#
-# print("kk", count_bits(base_k))
-# pairs: list[str] = []
-#
-# for _ in range(2):
-#     best_pair = None
-#     best_count = None
-#     for out1 in ops:
-#         for out2 in ops:
-#             if out1 in pairs or out2 in pairs:
-#                 continue
-#
-#             if out1 == out2:
-#                 continue
-#
-#             # temp swap
-#             ops[out1], ops[out2] = ops[out2], ops[out1]
-#             new_k = run()
-#             # swap back
-#             ops[out1], ops[out2] = ops[out2], ops[out1]
-#             bc = count_bits(new_k)
-#             if bc == 0:
-#                 print(new_k)
-#             if best_count is None or bc < best_count:
-#                 best_count = bc
-#                 best_pair = out1, out2
-#
-#     print(best_pair, best_count)
-#     a, b = best_pair
-#     pairs += [a, b]
-#     ops[a], ops[b] = ops[b], ops[a]
-#
-# print(",".join(sorted(pairs)))
-#
-# # k = run()
-# #
-# # print(bin(k))
-# #
-# # wrong_bits = k ^ target
-# # print(bin(wrong_bits + (1 << 45)))
-# # print(count_bits(wrong_bits))
+
+def dw(op: str, a: str, b: str) -> str:
+    if (op, a, b) in dewire:
+        return dewire[op, a, b]
+
+    if (op, b, a) in dewire:
+        return dewire[op, b, a]
+
+    print(op, a, b, "not found")
+    return ""
+
+swapped = []
+
+
+def swap(w1: str, w2: str):
+    global swapped
+
+    # print("SWAP", w1, w2)
+    # print(w1, ops[w1])
+    # print(w2, ops[w2])
+
+    # print(dewire[ops[w1]], dewire[ops[w2]])
+    ops[w1], ops[w2] = ops[w2], ops[w1]
+    # print(ops[w1], ops[w2])
+    dewire[ops[w1]] = w1
+    dewire[ops[w2]] = w2
+    # print(dewire[ops[w1]], dewire[ops[w2]])
+    #
+    # print("CLEAN??")
+    # print(w1, ops[w1], dewire[ops[w1]])
+    # print(w2, ops[w2], dewire[ops[w2]])
+
+    swapped += [w1, w2]
+
+
+def find_wire(op: str, wire: str) -> str:
+    for opv in ops.values():
+        if op == opv[0] and wire in opv[1:]:
+            return dw(opv[0], opv[1], opv[2])
+    return ""
+
+carries: list[str] = []
+
+swap("z13", "vcv")
+swap("z19", "vwp")
+swap("z25", "mps")
+swap("cqm", "vjv")
+
+for wire in sorted(ops.keys(), reverse=False):
+    if not wire.startswith("z"):
+        continue
+
+    d = find_dependents(wire)
+    n = int(wire[1:])
+    x, y = ("x" + wire[1:]), ("y" + wire[1:])
+
+    print(">>>", n, carries)
+
+    if n == 0:
+        carry = dw("AND", x, y)
+        carries.append(carry)
+    elif n == 45:
+        lc = carries[-1]
+        print("Z", lc)
+    else:
+        lc = carries[-1] # khb, snc -> hgj
+        g1 = dw("XOR", x, y) # X33, Y33 -> vjv
+        g2 = dw("AND", x, y) # X33, Y33 -> cqm
+        g3 = dw("XOR", lc, g1) # cqm, hgj -> Z33
+        g4 = dw("AND", lc, g1) # cqm, hgj -> djh
+        g5 = dw("OR", g2, g4) # vjv, djh -> qnw
+        carry = g5
+        carries.append(carry)
+
+print(swapped)
+
+print(",".join(sorted(swapped)))
 
 end = perf_counter_ns()
 t = end - start

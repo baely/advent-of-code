@@ -1,4 +1,5 @@
 import math
+import sys
 from functools import cache
 from itertools import permutations
 from time import perf_counter_ns
@@ -145,13 +146,15 @@ def find_shortest(a: str, b: str, depth: int) -> int:
 
     return min_score
 
+sys.setrecursionlimit(10000)
+
 complexities = 0
 for line in lines:
     n = int("".join(x for x in line if x.isnumeric()))
     all_num_paths = map_num(line)
 
     shortest = min(
-        score(path, 2) for path in all_num_paths
+        score(path, 2000) for path in all_num_paths
     )
 
     complexities += shortest * n
