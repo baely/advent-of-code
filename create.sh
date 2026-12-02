@@ -7,42 +7,28 @@ DAY=$(date +%d)
 # Use command line argument if provided, otherwise use YEAR/DAY
 TARGET_DIR=${1:-"$YEAR/$DAY"}
 
-# Extract year and day from target directory
-if [[ "$TARGET_DIR" =~ ([0-9]{4})/([0-9]{2}) ]]; then
-    TARGET_YEAR="${BASH_REMATCH[1]}"
-    TARGET_DAY="${BASH_REMATCH[2]}"
-else
+# Validate target directory format
+if [[ ! "$TARGET_DIR" =~ ^[0-9]{4}/[0-9]{2}$ ]]; then
     echo "Error: TARGET_DIR must be in format YYYY/DD"
     exit 1
 fi
 
-# Check if directory already exists
-if [ -d "$TARGET_DIR" ]; then
-    # Directory exists - this is a subsequent run
-    # Generate file names for part 1 and part 2
-    FILE_NAME_1="Solution${TARGET_DAY}01"
-    FILE_NAME_2="Solution${TARGET_DAY}02"
+FILE_1="$TARGET_DIR/1.py"
+FILE_2="$TARGET_DIR/2.py"
 
-    # Check if we should copy Solution*01.java to Solution*02.java
-    if [ -f "$TARGET_DIR/$FILE_NAME_1.java" ] && { [ ! -f "$TARGET_DIR/$FILE_NAME_2.java" ] || [ ! -s "$TARGET_DIR/$FILE_NAME_2.java" ]; }; then
-        cp "$TARGET_DIR/$FILE_NAME_1.java" "$TARGET_DIR/$FILE_NAME_2.java"
+if [ -f "$FILE_1" ]; then
+    # Subsequent run - copy part 1 to part 2 if part 2 is missing or empty
+    if [ ! -s "$FILE_2" ]; then
+        cp "$FILE_1" "$FILE_2"
     fi
-    # Open Solution*02.java in IntelliJ
-    idea "$TARGET_DIR/$FILE_NAME_2.java"
+    # Open part 2 in PyCharm
+    pycharm "$FILE_2"
 else
-    # First run - create directory and copy template
+    # First run - create directory and copy templates
     mkdir -p "$TARGET_DIR"
+    cp ./template/1.py "$FILE_1"
+    [ -f "$TARGET_DIR/input.txt" ] || cp ./template/input.txt "$TARGET_DIR/"
 
-    # Generate file name for part 1
-    FILE_NAME_1="Solution${TARGET_DAY}01"
-
-    # Copy template and replace placeholders
-    cp ./template/Solution1.java "$TARGET_DIR/$FILE_NAME_1.java"
-    sed -i '' "s|./YYYY/DD/input.txt|./$TARGET_YEAR/$TARGET_DAY/input.txt|g" "$TARGET_DIR/$FILE_NAME_1.java"
-
-    cp ./template/input.txt "$TARGET_DIR/"
-
-    # Open files in IntelliJ
-    idea "$TARGET_DIR/input.txt"
-    idea "$TARGET_DIR/$FILE_NAME_1.java"
+    # Open files in PyCharm
+    pycharm "$TARGET_DIR/input.txt" "$FILE_1"
 fi
